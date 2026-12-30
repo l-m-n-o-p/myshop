@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 
-import { client } from "../lib/client";
+import { serverClient as client } from "../lib/serverClient";
 import { Product, FooterBanner, HeroBanner } from "../components";
 
 const Home = ({ products = [], bannerData = [] }) => {

@@ -1,5 +1,6 @@
 import Stripe from "stripe";
-import { client, urlFor } from "../../lib/client";
+import { urlFor } from "../../lib/client";
+import { serverClient as client } from "../../lib/serverClient";
 
 const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
 const stripe = stripeSecretKey?.startsWith("sk_test_")

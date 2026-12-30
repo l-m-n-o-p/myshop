@@ -9,7 +9,8 @@ import {
 } from "react-icons/ai";
 import { BsClockHistory } from "react-icons/bs";
 
-import { client, urlFor } from "../../lib/client";
+import { urlFor } from "../../lib/client";
+import { serverClient as client } from "../../lib/serverClient";
 import { Product } from "../../components";
 import { useStateContext } from "../../context/StateContext";
 
