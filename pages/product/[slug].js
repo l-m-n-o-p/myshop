@@ -1,133 +1,143 @@
 import React, { useState } from "react";
+import Link from "next/link";
 import {
+  AiFillStar,
+  AiOutlineArrowRight,
   AiOutlineMinus,
   AiOutlinePlus,
-  AiFillStar,
   AiOutlineStar,
 } from "react-icons/ai";
+import { BsClockHistory } from "react-icons/bs";
 
 import { client, urlFor } from "../../lib/client";
 import { Product } from "../../components";
 import { useStateContext } from "../../context/StateContext";
 
-const ProductDetails = ({ product, products }) => {
-  const { image, name, description, price } = product;
-  const [index, setIndex] = useState(0);
-  const { decQty, incQty, qty, onAdd, setShowCart } = useStateContext();
-
-  const handleBuyNow = () => {
-    onAdd(product, qty);
-
-    setShowCart(true);
-  };
+const ProductDetails = ({ product, products = [] }) => {
+  const { image = [], name, description, price } = product;
+  const [imageIndex, setImageIndex] = useState(0);
+  const { decQty, incQty, qty, onAdd } = useStateContext();
 
   return (
-    <div>
+    <div className="product-detail-page">
+      <Link href="/#collection" className="product-back-link">← Back to the listening edit</Link>
       <div className="product-detail-container">
-        <div>
-          <div className="image-container">
-            <img
-              src={urlFor(image && image[index])}
-              className="product-detail-image"
-            />
-          </div>
-          <div className="small-images-container">
-            {image?.map((item, i) => (
+        <div className="product-gallery">
+          <div className="product-detail-image-wrap">
+            {image[imageIndex] && (
               <img
-                key={i}
-                src={urlFor(item)}
-                className={
-                  i === index ? "small-image selected-image" : "small-image"
-                }
-                onMouseEnter={() => setIndex(i)}
+                src={urlFor(image[imageIndex]).width(1000).url()}
+                alt={name}
+                className="product-detail-image"
               />
-            ))}
+            )}
+            <span className="gallery-count">{String(imageIndex + 1).padStart(2, "0")} / {String(image.length).padStart(2, "0")}</span>
           </div>
+          {image.length > 1 && (
+            <div className="small-images-container" aria-label="Product images">
+              {image.map((item, index) => (
+                <button
+                  key={item._key || index}
+                  type="button"
+                  className={index === imageIndex ? "small-image selected-image" : "small-image"}
+                  onClick={() => setImageIndex(index)}
+                  aria-label={`Show product image ${index + 1}`}
+                  aria-pressed={index === imageIndex}
+                >
+                  <img src={urlFor(item).width(220).url()} alt="" />
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="product-detail-desc">
+          <p className="section-eyebrow">THE EVERYDAY LISTENING EDIT</p>
           <h1>{name}</h1>
-          <div className="reviews">
-            <div>
-              <AiFillStar />
-              <AiFillStar />
-              <AiFillStar />
-              <AiFillStar />
-              <AiOutlineStar />
+          <div className="reviews" aria-label="Rated 4 out of 5">
+            <div aria-hidden="true">
+              <AiFillStar /><AiFillStar /><AiFillStar /><AiFillStar /><AiOutlineStar />
             </div>
-            <p>(20)</p>
+            <p>Curated favorite</p>
           </div>
-          <h4>Details: </h4>
-          <p>{description}</p>
-          <p className="price">${price}</p>
+          <p className="product-detail-description">{description}</p>
+          <p className="price">${Number(price).toFixed(2)}</p>
           <div className="quantity">
-            <h3>Quantity:</h3>
-            <p className="quantity-desc">
-              <span className="minus" onClick={decQty}>
+            <h3>Quantity</h3>
+            <div className="quantity-desc">
+              <button type="button" className="minus" onClick={decQty} aria-label="Decrease quantity">
                 <AiOutlineMinus />
-              </span>
-              <span className="num">{qty}</span>
-              <span className="plus" onClick={incQty}>
+              </button>
+              <span className="num" aria-live="polite">{qty}</span>
+              <button type="button" className="plus" onClick={incQty} aria-label="Increase quantity">
                 <AiOutlinePlus />
-              </span>
-            </p>
+              </button>
+            </div>
           </div>
           <div className="buttons">
-            <button
-              type="button"
-              className="add-to-cart"
-              onClick={() => onAdd(product, qty)}
-            >
-              Add to Cart
-            </button>
-            <button type="button" className="buy-now" onClick={handleBuyNow}>
-              Buy Now
+            <button type="button" className="add-to-cart" onClick={() => onAdd(product, qty)}>
+              Add to cart
             </button>
           </div>
+          <p className="product-demo-note">Portfolio demo · Stripe test mode only</p>
+          <Link href="/orders" className="product-order-callout">
+            <span className="product-order-icon"><BsClockHistory aria-hidden="true" /></span>
+            <span className="product-order-copy">
+              <strong>A seven-day journey</strong>
+              <small>See how order tracking works</small>
+            </span>
+            <AiOutlineArrowRight className="product-order-arrow" aria-hidden="true" />
+          </Link>
         </div>
       </div>
 
-      <div className="maylike-products-wrapper">
-        <h2>You may also like</h2>
-        <div className="marquee">
-          <div className="maylike-products-container track">
-            {products.map((item) => (
-              <Product key={item._id} product={item} />
-            ))}
+      <div className="mobile-add-bar">
+        <div className="mobile-add-price">
+          <span>Selected item</span>
+          <strong>${Number(price).toFixed(2)}</strong>
+        </div>
+        <button type="button" onClick={() => onAdd(product, qty)}>
+          Add to cart
+        </button>
+      </div>
+
+      <section className="maylike-products-wrapper">
+        <div className="section-heading related-heading">
+          <div>
+            <p className="section-eyebrow">MORE TO LISTEN TO</p>
+            <h2>Find your next favorite.</h2>
           </div>
         </div>
-      </div>
+        <div className="products-container related-products">
+          {products.filter((item) => item._id !== product._id).slice(0, 4).map((item) => (
+            <Product key={item._id} product={item} />
+          ))}
+        </div>
+      </section>
     </div>
   );
 };
 
 export const getStaticPaths = async () => {
-  const query = `*[_type == "product"] {
-        slug {
-            current
-        }
-    }`;
-  const products = await client.fetch(query);
-  const paths = products.map((product) => ({
-    params: { slug: product.slug.current },
-  }));
-
+  const products = await client.fetch('*[_type == "product"]{slug}');
   return {
-    paths,
+    paths: products
+      .filter((product) => product.slug?.current)
+      .map((product) => ({ params: { slug: product.slug.current } })),
     fallback: "blocking",
   };
 };
 
 export const getStaticProps = async ({ params: { slug } }) => {
-  const query = `*[_type == "product" && slug.current == '${slug}'][0]`;
-  const product = await client.fetch(query);
+  const product = await client.fetch(
+    '*[_type == "product" && slug.current == $slug][0]',
+    { slug }
+  );
 
-  const productsQuery = `*[_type == "product"]`;
-  const products = await client.fetch(productsQuery);
+  if (!product) return { notFound: true };
 
-  return {
-    props: { products, product },
-  };
+  const products = await client.fetch('*[_type == "product"]');
+  return { props: { products, product } };
 };
 
 export default ProductDetails;

@@ -6,21 +6,30 @@ import { useStateContext } from "../context/StateContext";
 
 const Navbar = () => {
   const { showCart, setShowCart, totalQuantities } = useStateContext();
+
   return (
-    <div className="navbar-container">
-      <p className="logo">
-        <Link href="/">Shopziake</Link>
-      </p>
+    <nav className="navbar-container" aria-label="Main navigation">
+      <Link href="/" className="logo" aria-label="Shopziake home">
+        <span className="logo-mark" aria-hidden="true">S</span>
+        <span>shopziake</span>
+      </Link>
+      <div className="nav-links">
+        <Link href="/#collection">Shop</Link>
+        <Link href="/#story">The listening edit</Link>
+        <Link href="/orders">Orders</Link>
+      </div>
       <button
         type="button"
         className="cart-icon"
         onClick={() => setShowCart(true)}
+        aria-label={`Open cart, ${totalQuantities} ${totalQuantities === 1 ? "item" : "items"}`}
       >
-        <AiOutlineShopping />
+        <span className="cart-label">Cart</span>
+        <AiOutlineShopping aria-hidden="true" />
         <span className="cart-item-qty">{totalQuantities}</span>
       </button>
       {showCart && <Cart />}
-    </div>
+    </nav>
   );
 };
 

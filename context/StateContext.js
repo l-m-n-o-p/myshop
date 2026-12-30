@@ -1,6 +1,40 @@
-import React, { createContext, useContext, useState, useEffect } from "react";
+import React, {
+  createContext,
+  startTransition,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 import { toast } from "react-hot-toast";
+
 const Context = createContext();
+
+const getCartTotals = (items) => ({
+  totalPrice: items.reduce(
+    (total, item) => total + (Number(item.price) || 0) * item.quantity,
+    0
+  ),
+  totalQuantities: items.reduce((total, item) => total + item.quantity, 0),
+});
+
+const readSavedCart = () => {
+  try {
+    const parsedCart = JSON.parse(window.localStorage.getItem("cart") || "[]");
+    if (!Array.isArray(parsedCart)) return [];
+
+    return parsedCart
+      .filter(
+        (item) =>
+          item &&
+          typeof item._id === "string" &&
+          Number.isInteger(Number(item.quantity)) &&
+          Number(item.quantity) > 0
+      )
+      .map((item) => ({ ...item, quantity: Number(item.quantity) }));
+  } catch {
+    return [];
+  }
+};
 
 export const StateContext = ({ children }) => {
   const [showCart, setShowCart] = useState(false);
@@ -8,96 +42,66 @@ export const StateContext = ({ children }) => {
   const [totalPrice, setTotalPrice] = useState(0);
   const [totalQuantities, setTotalQuantities] = useState(0);
   const [qty, setQty] = useState(1);
+  const [cartLoaded, setCartLoaded] = useState(false);
 
-  let foundProduct;
-  let index;
+  useEffect(() => {
+    const savedCart = readSavedCart();
+    const totals = getCartTotals(savedCart);
+    startTransition(() => {
+      setCartItems(savedCart);
+      setTotalPrice(totals.totalPrice);
+      setTotalQuantities(totals.totalQuantities);
+      setCartLoaded(true);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!cartLoaded) return;
+    window.localStorage.setItem("cart", JSON.stringify(cartItems));
+  }, [cartItems, cartLoaded]);
+
+  const updateCart = (nextItems) => {
+    setCartItems(nextItems);
+    const totals = getCartTotals(nextItems);
+    setTotalPrice(totals.totalPrice);
+    setTotalQuantities(totals.totalQuantities);
+  };
 
   const onAdd = (product, quantity) => {
-    const checkProductInCart = cartItems.find(
-      (item) => item._id === product._id
-    );
+    const currentItems = cartLoaded ? cartItems : readSavedCart();
+    const existingItem = currentItems.find((item) => item._id === product._id);
+    const nextItems = existingItem
+      ? currentItems.map((item) =>
+          item._id === product._id
+            ? { ...item, quantity: item.quantity + quantity }
+            : item
+        )
+      : [...currentItems, { ...product, quantity }];
 
-    if (checkProductInCart) {
-      const updatedCartItems = cartItems.map((item) => {
-        if (item._id === product._id) {
-          return {
-            ...item,
-            quantity: item.quantity + quantity,
-          };
-        } else {
-          return {
-            ...item,
-          };
-        }
-      });
-      setCartItems(updatedCartItems);
-      localStorage.setItem("cart", JSON.stringify(updatedCartItems));
-    } else {
-      product.quantity = quantity;
-      setCartItems([...cartItems, { ...product }]);
-      localStorage.setItem(
-        "cart",
-        JSON.stringify([...cartItems, { ...product }])
-      );
-    }
-
-    setTotalPrice(
-      (prevTotalPrice) => prevTotalPrice + product.price * quantity
-    );
-    setTotalQuantities((prevTotalQuantities) => prevTotalQuantities + quantity);
-
-    toast.success(`${qty} ${product.name} added to the cart.`);
+    updateCart(nextItems);
+    toast.success(`${quantity} ${product.name} added to the cart.`);
   };
 
   const onRemove = (product) => {
-    foundProduct = cartItems.find((item) => item._id === product._id);
-    const newCartItems = cartItems.filter((item) => item._id !== product._id);
-
-    setTotalPrice(
-      (prevTotalPrice) =>
-        prevTotalPrice - foundProduct.price * foundProduct.quantity
-    );
-    setTotalQuantities(
-      (prevTotalQuantities) => prevTotalQuantities - foundProduct.quantity
-    );
-    setCartItems(newCartItems);
+    updateCart(cartItems.filter((item) => item._id !== product._id));
   };
 
   const toggleCartItemQuanitity = (id, value) => {
-    foundProduct = cartItems.find((item) => item._id === id);
-    index = cartItems.findIndex((product) => product._id === id);
-    const newCartItems = cartItems.filter((item) => item._id !== id);
+    const item = cartItems.find((cartItem) => cartItem._id === id);
+    if (!item) return;
 
-    if (value === "inc") {
-      setCartItems([
-        ...newCartItems,
-        { ...foundProduct, quantity: foundProduct.quantity + 1 },
-      ]);
-      setTotalPrice((prevTotalPrice) => prevTotalPrice + foundProduct.price);
-      setTotalQuantities((prevTotalQuantities) => prevTotalQuantities + 1);
-    } else if (value === "dec") {
-      if (foundProduct.quantity > 1) {
-        setCartItems([
-          ...newCartItems,
-          { ...foundProduct, quantity: foundProduct.quantity - 1 },
-        ]);
-        setTotalPrice((prevTotalPrice) => prevTotalPrice - foundProduct.price);
-        setTotalQuantities((prevTotalQuantities) => prevTotalQuantities - 1);
-      }
-    }
+    const nextQuantity = item.quantity + (value === "inc" ? 1 : -1);
+    if (nextQuantity < 1) return;
+
+    updateCart(
+      cartItems.map((cartItem) =>
+        cartItem._id === id ? { ...cartItem, quantity: nextQuantity } : cartItem
+      )
+    );
   };
 
-  const incQty = () => {
-    setQty((prevQty) => prevQty + 1);
-  };
-
-  const decQty = () => {
-    setQty((prevQty) => {
-      if (prevQty - 1 < 1) return 1;
-
-      return prevQty - 1;
-    });
-  };
+  const incQty = () => setQty((previousQty) => previousQty + 1);
+  const decQty = () => setQty((previousQty) => Math.max(1, previousQty - 1));
 
   return (
     <Context.Provider
@@ -108,6 +112,7 @@ export const StateContext = ({ children }) => {
         totalPrice,
         totalQuantities,
         qty,
+        cartLoaded,
         incQty,
         decQty,
         onAdd,
